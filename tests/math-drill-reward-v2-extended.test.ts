@@ -73,9 +73,8 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
 
       expect(result.collectibleStars).toBe(3)
       expect(result.speedBonusApplied).toBe(false)
-      expect(result.challengeMultiplierApplied).toBe(true)
-      expect(result.finalStars).toBe(Math.floor(3 * 1.5)) // floor(4.5) = 4
-      expect(result.finalStars).toBe(4)
+      expect(result.challengeMultiplierApplied).toBe(false)
+      expect(result.finalStars).toBe(3)
     })
 
     it('C2: Challenge perfect, exactly at speed threshold (20% remaining)', () => {
@@ -92,9 +91,8 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
 
       expect(result.collectibleStars).toBe(3)
       expect(result.speedBonusApplied).toBe(true) // 20% meets >= threshold
-      expect(result.challengeMultiplierApplied).toBe(true)
-      expect(result.finalStars).toBe(Math.floor(4 * 1.5)) // floor(6.0) = 6
-      expect(result.finalStars).toBe(6)
+      expect(result.challengeMultiplierApplied).toBe(false)
+      expect(result.finalStars).toBe(4) // 3 + 1 = 4
     })
 
     it('C3: Challenge perfect, fast (>20% remaining), high accuracy', () => {
@@ -110,8 +108,7 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
       })
 
       expect(result.speedBonusApplied).toBe(true)
-      expect(result.finalStars).toBe(Math.floor((3 + 1) * 1.5)) // floor(6.0) = 6
-      expect(result.finalStars).toBe(6)
+      expect(result.finalStars).toBe(4) // 3 + 1 = 4
     })
 
     it('C4: Challenge good pass, fast (>=20%, >=80% accuracy)', () => {
@@ -128,8 +125,7 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
 
       expect(result.collectibleStars).toBe(2)
       expect(result.speedBonusApplied).toBe(true)
-      expect(result.finalStars).toBe(Math.floor((2 + 1) * 1.5)) // floor(4.5) = 4
-      expect(result.finalStars).toBe(4)
+      expect(result.finalStars).toBe(3) // 2 + 1 = 3
     })
 
     it('C5: Challenge marginal pass (50% coverage, 80% accuracy) — no speed bonus, coverage too low', () => {
@@ -148,8 +144,8 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
       expect(result.collectibleStars).toBe(0) // Rule B
       expect(result.sessionStars).toBe(1)
       expect(result.speedBonusApplied).toBe(false) // Coverage < 70%
-      expect(result.challengeMultiplierApplied).toBe(true)
-      expect(result.finalStars).toBe(0) // floor(0 * 1.5) = 0; multiplier applied to collectibleStars, not sessionStars
+      expect(result.challengeMultiplierApplied).toBe(false)
+      expect(result.finalStars).toBe(0)
     })
 
     it('C6: Challenge good pass (70% coverage, 70% accuracy), fast but accuracy < 80%', () => {
@@ -166,9 +162,8 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
 
       expect(result.collectibleStars).toBe(2) // Rule D (coverage 70%, accuracy 70%)
       expect(result.speedBonusApplied).toBe(false) // Accuracy = 70%, but need >= 80%
-      expect(result.challengeMultiplierApplied).toBe(true)
-      expect(result.finalStars).toBe(Math.floor(2 * 1.5)) // floor(3.0) = 3
-      expect(result.finalStars).toBe(3)
+      expect(result.challengeMultiplierApplied).toBe(false)
+      expect(result.finalStars).toBe(2)
     })
 
     it('C7: Challenge low accuracy (< 80%) — no speed bonus even if fast', () => {
@@ -201,8 +196,8 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
       expect(result.collectibleStars).toBe(0) // Rule B: coverage < 70%
       expect(result.speedBonusApplied).toBe(false) // Coverage < 70%, no bonus
       expect(result.sessionStars).toBe(1) // Session star for effort
-      expect(result.challengeMultiplierApplied).toBe(true)
-      expect(result.finalStars).toBe(0) // floor(0 * 1.5) = 0; multiplier applied to collectibleStars, not sessionStars
+      expect(result.challengeMultiplierApplied).toBe(false)
+      expect(result.finalStars).toBe(0)
     })
   })
 
@@ -255,26 +250,8 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
     })
   })
 
-  describe('Fractional stars — floor() rounding', () => {
-    it('Fractional 1.5 rounds down to 1', () => {
-      const result = calculateSessionRewardV2Extended({
-        mode: 'challenge',
-        plannedCount: 10,
-        completedCount: 7,
-        totalPoints: 4.9, // 70% accuracy exactly → Rule D → 2 collectible stars
-        endReason: 'completed',
-        remainingMs: 500,
-        deadlineAt: 5000,
-        startedAt: 1000,
-      })
-
-      expect(result.collectibleStars).toBe(2) // Rule D
-      expect(result.speedBonusApplied).toBe(false) // Accuracy not >= 80%
-      expect(result.finalStars).toBe(Math.floor(2 * 1.5)) // floor(3.0) = 3
-      expect(result.finalStars).toBe(3)
-    })
-
-    it('Fractional 4.5 rounds down to 4', () => {
+  describe('Reward summation without multiplier', () => {
+    it('Adds speed bonus (+1) directly to collectible stars (2 + 1 = 3)', () => {
       const result = calculateSessionRewardV2Extended({
         mode: 'challenge',
         plannedCount: 10,
@@ -286,11 +263,10 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
         startedAt: 1000,
       })
 
-      expect(result.finalStars).toBe(Math.floor((2 + 1) * 1.5)) // 4.5 → 4
-      expect(result.finalStars).toBe(4)
+      expect(result.finalStars).toBe(3) // 2 base + 1 bonus = 3
     })
 
-    it('Exact 6.0 — no rounding needed', () => {
+    it('Adds speed bonus (+1) directly to perfect session (3 + 1 = 4)', () => {
       const result = calculateSessionRewardV2Extended({
         mode: 'challenge',
         plannedCount: 10,
@@ -302,13 +278,12 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
         startedAt: 1000,
       })
 
-      expect(result.finalStars).toBe(Math.floor((3 + 1) * 1.5)) // 6.0 → 6
-      expect(result.finalStars).toBe(6)
+      expect(result.finalStars).toBe(4) // 3 base + 1 bonus = 4
     })
   })
 
   describe('V1 legacy sessions — no timer metadata', () => {
-    it('V1 Challenge session — applies multiplier but no speed bonus', () => {
+    it('V1 Challenge session — no multiplier and no speed bonus', () => {
       const result = calculateSessionRewardV2Extended({
         mode: 'challenge',
         plannedCount: 10,
@@ -318,8 +293,8 @@ describe('Session Reward V2 Extended — Challenge & Speed Bonus', () => {
       })
 
       expect(result.speedBonusApplied).toBe(false)
-      expect(result.challengeMultiplierApplied).toBe(true)
-      expect(result.finalStars).toBe(4) // Rule E (3) * 1.5 = 4.5 → 4
+      expect(result.challengeMultiplierApplied).toBe(false)
+      expect(result.finalStars).toBe(3) // Rule E (3), no multiplier
     })
 
     it('V1 Regular session — unchanged (no multiplier, no bonus)', () => {

@@ -115,9 +115,7 @@ describe('Challenge persistence', () => {
   it('resumes the saved questions, attempts, metadata, and options without regeneration', async () => {
     const first = render(<StrictMode><ChallengeApp onExit={vi.fn()} onBackToRegular={vi.fn()} /></StrictMode>)
     await settle()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Level 5 · Cari Angka' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Dasar' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Menengah' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Level 2' }))
     fireEvent.change(screen.getByLabelText('Operasi'), { target: { value: 'addition' } })
     await startChallenge()
     const firstQuestion = persistence.records.challenge!.session.questions[0]
@@ -134,7 +132,7 @@ describe('Challenge persistence', () => {
     expect(choices().map(button => Number(button.textContent))).toEqual(firstQuestion.choices)
     expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeInTheDocument()
     expect(persistence.records.challenge).toEqual(saved)
-    expect(saved.session).toMatchObject({ selectedLevels: [1, 5], selectedLevel5Sublevels: ['dasar', 'menengah'], mode: 'addition' })
+    expect(saved.session).toMatchObject({ selectedLevels: [1, 2], mode: 'addition' })
     expect(saved.score.responses[firstQuestion.key].attempts).toEqual([wrongIndex])
     expect(saved.cursor.phase).toBe('retry-prompt')
   })
@@ -364,8 +362,9 @@ describe('Challenge persistence', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Dasar' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Menengah' }))
     await startChallenge()
+    const retryIndex = persistence.records.challenge!.session.questions.findIndex(q => q.level <= 3)
     for (let i = 0; i < 10; i += 1) {
-      if (i === 0) {
+      if (i === retryIndex) {
         const wrong = choices().find(button => button.textContent !== String(currentAnswer()))!
         await click(wrong)
         await click(screen.getByRole('button', { name: 'Coba lagi' }))

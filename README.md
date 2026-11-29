@@ -34,7 +34,10 @@ Aplikasi latihan matematika interaktif untuk anak dengan pendekatan gamifikasi, 
 
 - **🔒 Dasbor Orang Tua (Parent Dashboard):**
   - Dilindungi otentikasi **Dual-Gate PIN** (verifikasi lokal dan server).
-  - Manajemen saldo: menyetujui/mengonfirmasi penukaran hadiah anak atau melakukan koreksi saldo.
+  - Tab navigasi terstruktur: *Semua*, *Reward & Penukaran*, *Progres Belajar*, dan *Panduan Bintang*.
+  - Manajemen saldo: menyetujui/mengonfirmasi penukaran hadiah anak, melakukan koreksi saldo, dan reset saldo bintang awal.
+  - Paginasi riwayat: Riwayat sesi latihan dan riwayat transaksi reward dilengkapi kontrol paginasi halaman yang rapi.
+  - Pembersihan riwayat: Opsi reset riwayat latihan yang aman dan tersinkronisasi ke server.
   - Konfigurasi aturan reward dan pengaturan tingkat kesulitan.
 
 - **🖥️ Desktop Launcher On-Demand:**

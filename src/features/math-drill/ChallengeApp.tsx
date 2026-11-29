@@ -223,9 +223,10 @@ function ChallengeResults({ session, score, headingRef, onRestart, onExit, block
       mode="challenge"
       plannedCount={total.planned}
       completedCount={total.completed}
-      totalPoints={total.firstTryCorrect + 0.5 * total.secondTryCorrect}
+      totalPoints={total.firstTryCorrect}
       isTimeout={timedOut}
       snapshot={snapshot}
+      levels={session.selectedLevels}
     />
     <div className="drill-score challenge-main-score">
       <span>Nilai latihan</span>
@@ -240,15 +241,15 @@ function ChallengeResults({ session, score, headingRef, onRestart, onExit, block
     <details className="challenge-parent-details">
       <summary>Rincian untuk orang tua</summary>
       <div className="challenge-parent-content">
-        <section className="challenge-parent-section" aria-labelledby="challenge-level-results-title">
+        {levelRows.length > 0 && <section aria-labelledby="challenge-level-results-title" className="challenge-parent-section">
           <h2 id="challenge-level-results-title">Hasil per level</h2>
           <MetricCards rows={levelRows}/>
-        </section>
-        {sublevelRows.length > 0 && <section className="challenge-parent-section" aria-labelledby="challenge-sublevel-results-title">
+        </section>}
+        {sublevelRows.length > 0 && <section aria-labelledby="challenge-sublevel-results-title" className="challenge-parent-section">
           <h2 id="challenge-sublevel-results-title">Hasil Cari Angka</h2>
           <MetricCards rows={sublevelRows}/>
         </section>}
-        {operationRows.length > 0 && <section className="challenge-parent-section" aria-labelledby="challenge-operation-results-title">
+        {operationRows.length > 0 && <section aria-labelledby="challenge-operation-results-title" className="challenge-parent-section">
           <h2 id="challenge-operation-results-title">Hasil per jenis soal</h2>
           <MetricCards rows={operationRows}/>
         </section>}

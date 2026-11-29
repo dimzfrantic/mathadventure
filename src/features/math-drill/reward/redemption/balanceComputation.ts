@@ -139,7 +139,9 @@ export function computeAvailableBalance(
   completedSessions: readonly unknown[],
   rewardTransactions: readonly unknown[],
   rewardCorrections: readonly unknown[] = [],
+  initialStars: number = 0,
 ): AvailableBalanceResult {
+  const startingStars = typeof initialStars === 'number' && Number.isSafeInteger(initialStars) && initialStars > 0 ? initialStars : 0
   // 1. Calculate earned stars using Stage 7A engine (pure, unchanged)
   const sessionSummary = aggregateRewardCollectionV1(completedSessions)
   const totalEarned = sessionSummary.totalCollectibleStars
@@ -275,7 +277,7 @@ export function computeAvailableBalance(
   }
 
   // 4. Compute balance
-  const rawAvailableBalance = totalEarned - totalConfirmedRedeemedStars - totalPendingStars + totalCorrectionDelta
+  const rawAvailableBalance = startingStars + totalEarned - totalConfirmedRedeemedStars - totalPendingStars + totalCorrectionDelta
   const availableBalance = Math.max(0, rawAvailableBalance)
 
   // 5. Audit ledger consistency
@@ -307,7 +309,7 @@ export function computeAvailableBalance(
   return {
     availableBalance,
     rawAvailableBalance,
-    totalCollectibleStarsEarned: totalEarned,
+    totalCollectibleStarsEarned: startingStars + totalEarned,
     totalConfirmedRedeemedStars,
     totalPendingStars,
     isLedgerConsistent,

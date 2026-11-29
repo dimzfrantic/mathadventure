@@ -24,7 +24,7 @@ const uuidLegacy = '550e8400-e29b-41d4-a716-4466554400a3'
 const uuidLegacyTwo = '550e8400-e29b-41d4-a716-4466554400a4'
 
 function makeSession(seed = 9101) {
-  const generated = generateSession({ level: 1, mode: 'addition', count: 2, seed, roundSize: 2 })
+  const generated = generateSession({ level: 4, mode: 'addition', count: 2, seed, roundSize: 2 })
   if (!generated.ok) throw new Error(generated.error.code)
   return generated.session
 }
@@ -32,7 +32,7 @@ function makeSession(seed = 9101) {
 /** Single-question session: answering it finishes the session, so the
  *  projection below yields a genuine completed record. */
 function makeCompletedSession(seed = 9101) {
-  const generated = generateSession({ level: 1, mode: 'addition', count: 1, seed, roundSize: 1 })
+  const generated = generateSession({ level: 4, mode: 'addition', count: 1, seed, roundSize: 1 })
   if (!generated.ok) throw new Error(generated.error.code)
   return generated.session
 }

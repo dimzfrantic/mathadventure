@@ -61,6 +61,11 @@ export function validateRewardConfig(value: unknown): RewardConfigValidation {
   if (!isSafePositiveInteger(v.rupiahPerStar)) issues.push('RUPIAH_PER_STAR_INVALID')
   if (!isSafePositiveInteger(v.minStarsPerRedemption)) issues.push('MIN_STARS_INVALID')
   if (!isSafePositiveInteger(v.maxStarsPerRedemption)) issues.push('MAX_STARS_INVALID')
+  if (v.initialStars !== undefined) {
+    if (typeof v.initialStars !== 'number' || !Number.isSafeInteger(v.initialStars) || v.initialStars < 0) {
+      issues.push('INITIAL_STARS_INVALID')
+    }
+  }
 
   if (issues.length > 0) return { status: 'invalid', issues }
 

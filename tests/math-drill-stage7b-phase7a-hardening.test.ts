@@ -34,7 +34,7 @@ function sessionsWithStars(targetStars: number): CompletedSessionRecord[] {
       endedAt: 2000,
       remainingMs: 299000,
       recordedAt: 2100,
-      outcomes: Array.from({ length: chunk }, () => ({ level: 1, operation: 'addition', points: 1 })),
+      outcomes: Array.from({ length: chunk }, () => ({ level: 4 as const, operation: 'addition', points: 1 })),
     })
   }
   return sessions

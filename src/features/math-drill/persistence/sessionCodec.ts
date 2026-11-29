@@ -211,10 +211,18 @@ function validateScore(value: unknown, sessionId: string, questions: readonly Qu
 
     const firstCorrect = attempts[0] === question.correctChoiceIndex
     const secondCorrect = attempts.length === 2 && attempts[1] === question.correctChoiceIndex
-    const expectedStatus = attempts.length === 1 && !firstCorrect ? 'awaiting-second-attempt' : 'completed'
-    const expectedPoints = firstCorrect ? 1 : secondCorrect ? 0.5 : 0
     if (attempts.length === 2 && firstCorrect) invalid('RESPONSE_ATTEMPTS_INVALID')
-    if (response.status !== expectedStatus || response.points !== expectedPoints) invalid('RESPONSE_POINTS_STATUS_MISMATCH')
+
+    const isValidScore =
+      attempts.length === 1
+        ? firstCorrect
+          ? response.status === 'completed' && response.points === 1
+          : (response.status === 'completed' || response.status === 'awaiting-second-attempt') && response.points === 0
+        : secondCorrect
+          ? response.status === 'completed' && response.points === 0.5
+          : response.status === 'completed' && response.points === 0
+
+    if (!isValidScore) invalid('RESPONSE_POINTS_STATUS_MISMATCH')
     responseByKey.set(key, response as unknown as QuestionResponse)
   }
   return responseByKey
@@ -227,8 +235,12 @@ function validateTiming(value: unknown, phase: unknown): asserts value is Sessio
   const durationMs = timing.durationMs
   if (!isValidSessionDurationMs(durationMs)) invalid('TIMING_DURATION_INVALID')
   if (!isIntegerInRange(timing.startedAt, 0, Number.MAX_SAFE_INTEGER)) invalid('TIMING_STARTED_AT_INVALID')
-  const deadlineAt = durationMs === null ? null : (timing.startedAt as number) + (durationMs as number)
-  if (timing.deadlineAt !== deadlineAt || (deadlineAt !== null && !Number.isSafeInteger(deadlineAt))) invalid('TIMING_DEADLINE_INVALID')
+  const initialDeadlineAt = durationMs === null ? null : (timing.startedAt as number) + (durationMs as number)
+  if (durationMs === null) {
+    if (timing.deadlineAt !== null) invalid('TIMING_DEADLINE_INVALID')
+  } else {
+    if (!isIntegerInRange(timing.deadlineAt, initialDeadlineAt as number, Number.MAX_SAFE_INTEGER)) invalid('TIMING_DEADLINE_INVALID')
+  }
   if (timing.endReason === null) {
     if (timing.endedAt !== null || timing.remainingMs !== null || phase === 'result' || phase === 'timeout') invalid('TIMING_TERMINAL_MISMATCH')
     return
@@ -240,8 +252,8 @@ function validateTiming(value: unknown, phase: unknown): asserts value is Sessio
   if (durationMs === null) {
     if (timing.endReason !== 'completed' || timing.deadlineAt !== null || timing.remainingMs !== null) invalid('TIMING_UNLIMITED_INVALID')
   } else if (timing.endReason === 'completed') {
-    if ((timing.endedAt as number) >= (deadlineAt as number) || timing.remainingMs !== (deadlineAt as number) - (timing.endedAt as number)) invalid('TIMING_REMAINING_INVALID')
-  } else if ((timing.endedAt as number) < (deadlineAt as number) || timing.remainingMs !== 0) invalid('TIMING_TIMEOUT_INVALID')
+    if ((timing.endedAt as number) >= (timing.deadlineAt as number) || timing.remainingMs !== (timing.deadlineAt as number) - (timing.endedAt as number)) invalid('TIMING_REMAINING_INVALID')
+  } else if ((timing.endedAt as number) < (timing.deadlineAt as number) || timing.remainingMs !== 0) invalid('TIMING_TIMEOUT_INVALID')
 }
 
 function validateCursor(value: unknown, questions: readonly QuestionLike[], roundSize: number, responses: ReadonlyMap<string, QuestionResponse>, schemaVersion: number): void {

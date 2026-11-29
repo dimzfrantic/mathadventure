@@ -49,6 +49,7 @@ export const DEFAULT_REWARD_CONFIG = Object.freeze({
   rupiahPerStar: 500,
   minStarsPerRedemption: 1,
   maxStarsPerRedemption: 100,
+  initialStars: 0,
 })
 
 function emptyLedger() {
@@ -343,7 +344,8 @@ export class RewardLedger {
     const sessions = this.sessions(core)
     const configValidation = core.validateRewardConfig(ledger.config)
     const config = configValidation.status === 'valid' ? configValidation.value : { ...DEFAULT_REWARD_CONFIG }
-    const balance = core.computeAvailableBalance(sessions, ledger.transactions, ledger.corrections)
+    const initialStars = config.initialStars ?? 0
+    const balance = core.computeAvailableBalance(sessions, ledger.transactions, ledger.corrections, initialStars)
     return {
       config,
       configValid: configValidation.status === 'valid',
@@ -388,7 +390,7 @@ export class RewardLedger {
       const config = configValidation.status === 'valid' ? configValidation.value : { ...DEFAULT_REWARD_CONFIG }
       const sessions = this.sessions(core)
       if (childRequest) {
-        const balance = core.computeAvailableBalance(sessions, ledger.transactions, ledger.corrections)
+        const balance = core.computeAvailableBalance(sessions, ledger.transactions, ledger.corrections, config.initialStars ?? 0)
         if (!balance.isLedgerConsistent) return { status: 'error', reason: 'ledger-inconsistent' }
         if (balance.availableBalance < starsRedeemed) return { status: 'error', reason: 'insufficient-balance' }
       }
@@ -434,6 +436,8 @@ export class RewardLedger {
         return { status: 'error', reason: 'transaction-not-pending', transaction: existing }
       }
 
+      const configValidation = core.validateRewardConfig(ledger.config)
+      const config = configValidation.status === 'valid' ? configValidation.value : { ...DEFAULT_REWARD_CONFIG }
       const sessions = this.sessions(core)
       const result = target === 'confirmed'
         ? core.confirmRedemptionTransaction({
@@ -442,6 +446,7 @@ export class RewardLedger {
             completedSessions: sessions,
             existingTransactions: ledger.transactions,
             existingCorrections: ledger.corrections,
+            initialStars: config.initialStars ?? 0,
           })
         : core.cancelRedemptionTransaction({
             transactionId,
@@ -507,8 +512,10 @@ export class RewardLedger {
       if (!original) return { status: 'error', reason: 'invalid-original-transaction' }
       if (original.status !== 'confirmed') return { status: 'error', reason: 'transaction-not-confirmed' }
 
+      const configValidation = core.validateRewardConfig(ledger.config)
+      const config = configValidation.status === 'valid' ? configValidation.value : { ...DEFAULT_REWARD_CONFIG }
       const sessions = this.sessions(core)
-      const balance = core.computeAvailableBalance(sessions, ledger.transactions, ledger.corrections)
+      const balance = core.computeAvailableBalance(sessions, ledger.transactions, ledger.corrections, config.initialStars ?? 0)
       if (!balance.isLedgerConsistent) return { status: 'error', reason: 'ledger-inconsistent' }
       if (params.starsDelta < 0 && balance.availableBalance + params.starsDelta < 0) {
         return { status: 'error', reason: 'insufficient-balance' }
@@ -517,6 +524,41 @@ export class RewardLedger {
       const next = { ...ledger, corrections: [...ledger.corrections, validation.value] }
       if (!this.write(next)) return { status: 'error', reason: 'storage-error' }
       return { status: 'success', correction: validation.value }
+    })
+  }
+
+  /**
+   * Resets stars balance and history of transactions/corrections.
+   * Sets initialStars in config (default 0 or requested number).
+   */
+  async resetStars({ initialStars = 0 } = {}) {
+    return this.withLock(async () => {
+      const core = await loadRewardCore()
+      const ledger = this.read()
+      const currentValidation = core.validateRewardConfig(ledger.config)
+      const current = currentValidation.status === 'valid' ? currentValidation.value : { ...DEFAULT_REWARD_CONFIG }
+
+      const starsNum = typeof initialStars === 'number' && Number.isSafeInteger(initialStars) && initialStars >= 0
+        ? initialStars
+        : 0
+
+      const newConfig = {
+        ...current,
+        initialStars: starsNum,
+        configId: 'active',
+        version: current.version + 1,
+        updatedAt: this.now(),
+      }
+
+      const next = {
+        ...ledger,
+        config: newConfig,
+        transactions: [],
+        corrections: [],
+      }
+
+      if (!this.write(next)) return { status: 'error', reason: 'storage-error' }
+      return { status: 'success', config: newConfig }
     })
   }
 }

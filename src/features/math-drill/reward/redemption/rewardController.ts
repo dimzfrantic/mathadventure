@@ -182,10 +182,11 @@ export function createDisposableRewardController(options: RewardControllerOption
     const rawSessions = await options.stores.completedSessions()
     const transactions = transactionsResult.transactions as readonly RewardTransaction[]
     const corrections = correctionsResult.corrections as readonly RewardCorrection[]
-    const balance = computeAvailableBalance(rawSessions, transactions, corrections)
     const config = configResult.status === 'found'
       ? configResult.value
-      : { configId: 'active' as const, version: 1, updatedAt: 0, rupiahPerStar: 500, minStarsPerRedemption: 1, maxStarsPerRedemption: 100 }
+      : { configId: 'active' as const, version: 1, updatedAt: 0, rupiahPerStar: 500, minStarsPerRedemption: 1, maxStarsPerRedemption: 100, initialStars: 0 }
+    const initialStars = config.initialStars ?? 0
+    const balance = computeAvailableBalance(rawSessions, transactions, corrections, initialStars)
     return setState({ status: 'ready', config, transactions, corrections, balance })
   }
 

@@ -28,7 +28,7 @@ function sessionFixture(instanceId: string, starPoints: 0 | 0.5 | 1 = 1): Comple
     endedAt: 2000,
     remainingMs: 299000,
     recordedAt: 2100,
-    outcomes: Array.from({ length: 10 }, () => ({ level: 1, operation: 'addition', points: starPoints })),
+    outcomes: Array.from({ length: 10 }, () => ({ level: 4 as const, operation: 'addition', points: starPoints })),
   }
 }
 

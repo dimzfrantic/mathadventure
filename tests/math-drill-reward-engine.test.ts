@@ -175,13 +175,13 @@ describe('evaluateCompletedSessionRewardV1', () => {
       remainingMs: 0,
       recordedAt: 302000,
       outcomes: [
-        { level: 1, operation: 'addition', points: 1 },
-        { level: 1, operation: 'subtraction', points: 1 },
-        { level: 1, operation: 'addition', points: 1 },
-        { level: 1, operation: 'subtraction', points: 1 },
-        { level: 1, operation: 'addition', points: 1 },
-        { level: 1, operation: 'subtraction', points: 0.5 },
-        { level: 1, operation: 'addition', points: 0.5 },
+        { level: 4, operation: 'addition', points: 1 },
+        { level: 4, operation: 'subtraction', points: 1 },
+        { level: 4, operation: 'addition', points: 1 },
+        { level: 4, operation: 'subtraction', points: 1 },
+        { level: 4, operation: 'addition', points: 1 },
+        { level: 4, operation: 'subtraction', points: 0.5 },
+        { level: 4, operation: 'addition', points: 0.5 },
       ], // total points = 6.0 out of 7 completed = 85.7% accuracy, coverage = 7/10 = 70% -> Case D
     }
 
@@ -250,7 +250,7 @@ describe('aggregateRewardCollectionV1', () => {
     endedAt: 250000,
     remainingMs: 51000,
     recordedAt: 250100,
-    outcomes: Array.from({ length: 10 }, () => ({ level: 1, operation: 'addition', points: 1 })),
+    outcomes: Array.from({ length: 10 }, () => ({ level: 4, operation: 'addition', points: 1 })),
   } // Challenge 100% -> Rule E (3) * 1.5 = 4.5 floor = 4 collectibleStars
 
   const baseSession2 = {
@@ -268,12 +268,12 @@ describe('aggregateRewardCollectionV1', () => {
     endedAt: 301100,
     remainingMs: 0,
     recordedAt: 301200,
-    outcomes: Array.from({ length: 6 }, () => ({ level: 1, operation: 'addition', points: 1 })),
+    outcomes: Array.from({ length: 6 }, () => ({ level: 4, operation: 'addition', points: 1 })),
   } // 6/10 = 60% coverage -> 1 sessionStar, 0 collectibleStars
 
   it('aggregates stars and ignores equivalent duplicates (refresh resilience)', () => {
     // baseSession1 repeated twice (equivalent duplicate)
-    // baseSession1 is Challenge with 100% accuracy -> Rule E (3) * 1.5 = 4.5 -> floor = 4
+    // baseSession1 is Challenge with 100% accuracy -> Rule E (3) without multiplier = 3 stars
     // baseSession2 is Regular with 60% coverage -> Rule B (1 session, 0 collectible)
     const records = [baseSession1, baseSession1, baseSession2]
     const summary = aggregateRewardCollectionV1(records)
@@ -283,8 +283,8 @@ describe('aggregateRewardCollectionV1', () => {
     expect(summary.invalidRecordsCount).toBe(0)
     expect(summary.conflicts).toHaveLength(0)
     expect(summary.totalSessionStars).toBe(3 + 1) // 4
-    expect(summary.totalCollectibleStars).toBe(4 + 0) // Challenge (4) + Regular (0) = 4
-    expect(summary.availableBalance).toBe(4)
+    expect(summary.totalCollectibleStars).toBe(3 + 0) // Challenge (3) + Regular (0) = 3
+    expect(summary.availableBalance).toBe(3)
     expect(summary.qualifyingSessionCount).toBe(1) // only baseSession1 gave > 0 stars
   })
 
@@ -315,7 +315,7 @@ describe('aggregateRewardCollectionV1', () => {
 
     expect(summary.totalValidSessions).toBe(1)
     expect(summary.invalidRecordsCount).toBe(1)
-    expect(summary.totalCollectibleStars).toBe(4) // baseSession1 is Challenge: 3 * 1.5 = 4.5 floor = 4
+    expect(summary.totalCollectibleStars).toBe(3) // baseSession1 is Challenge without multiplier: 3
   })
 
   it('supports Challenge mode with mixed operations and level retention', () => {
@@ -335,16 +335,16 @@ describe('aggregateRewardCollectionV1', () => {
       remainingMs: 101000,
       recordedAt: 200100,
       outcomes: [
-        { level: 3, operation: 'addition', points: 1 },
-        { level: 2, operation: 'subtraction', points: 1 },
         { level: 4, operation: 'addition', points: 1 },
-        { level: 1, operation: 'subtraction', points: 1 },
-        { level: 2, operation: 'addition', points: 1 },
-        { level: 3, operation: 'subtraction', points: 1 },
-        { level: 2, operation: 'addition', points: 1 },
-        { level: 1, operation: 'subtraction', points: 1 },
+        { level: 4, operation: 'subtraction', points: 1 },
         { level: 4, operation: 'addition', points: 1 },
-        { level: 2, operation: 'subtraction', points: 1 },
+        { level: 4, operation: 'subtraction', points: 1 },
+        { level: 4, operation: 'addition', points: 1 },
+        { level: 4, operation: 'subtraction', points: 1 },
+        { level: 4, operation: 'addition', points: 1 },
+        { level: 4, operation: 'subtraction', points: 1 },
+        { level: 4, operation: 'addition', points: 1 },
+        { level: 4, operation: 'subtraction', points: 1 },
       ],
     }
 
@@ -373,7 +373,7 @@ describe('aggregateRewardCollectionV1', () => {
       endedAt: 200000,
       remainingMs: null,
       recordedAt: 200100,
-      outcomes: Array.from({ length: 10 }, () => ({ level: 1, operation: 'addition', points: 1 })),
+      outcomes: Array.from({ length: 10 }, () => ({ level: 4, operation: 'addition', points: 1 })),
     }
 
     const evaluation = evaluateCompletedSessionRewardV1(unlimitedSession)
@@ -402,9 +402,9 @@ describe('aggregateRewardCollectionV1', () => {
       remainingMs: 101000,
       recordedAt: 200100,
       outcomes: [
-        ...Array.from({ length: 8 }, () => ({ level: 1, operation: 'addition', points: 1 as const })),
-        { level: 1, operation: 'addition', points: 0.5 as const },
-        { level: 1, operation: 'addition', points: 0 as const },
+        ...Array.from({ length: 8 }, () => ({ level: 4, operation: 'addition', points: 1 as const })),
+        { level: 4, operation: 'addition', points: 0.5 as const },
+        { level: 4, operation: 'addition', points: 0 as const },
       ],
     }
 
@@ -421,9 +421,9 @@ describe('aggregateRewardCollectionV1', () => {
       ...session85,
       instanceId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       outcomes: [
-        ...Array.from({ length: 8 }, () => ({ level: 1, operation: 'addition', points: 1 as const })),
-        { level: 1, operation: 'addition', points: 0.5 as const },
-        { level: 1, operation: 'addition', points: 0.5 as const },
+        ...Array.from({ length: 8 }, () => ({ level: 4, operation: 'addition', points: 1 as const })),
+        { level: 4, operation: 'addition', points: 0.5 as const },
+        { level: 4, operation: 'addition', points: 0.5 as const },
       ],
     }
 

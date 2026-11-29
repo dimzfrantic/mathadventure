@@ -135,7 +135,7 @@ export function createSessionController(options: SessionControllerOptions): Sess
   const scheduleDeadline = (snapshot: SavedSession) => {
     if (timeoutHandle !== null) timers.clearTimeout(timeoutHandle)
     timeoutHandle = null
-    if (disposed || snapshot.schemaVersion !== 2 || snapshot.timing.deadlineAt === null || snapshot.cursor.phase === 'result' || snapshot.cursor.phase === 'timeout') return
+    if (disposed || snapshot.schemaVersion !== 2 || snapshot.timing.deadlineAt === null || snapshot.cursor.phase === 'result' || snapshot.cursor.phase === 'timeout' || snapshot.cursor.phase === 'round') return
     const deadlineAt = snapshot.timing.deadlineAt
     const delay = Math.max(0, deadlineAt - clock())
     let handle: unknown
@@ -156,7 +156,7 @@ export function createSessionController(options: SessionControllerOptions): Sess
     }
     if ((questionIndex + 1) % snapshot.session.roundSize === 0) return {
       ...snapshot,
-      cursor: { questionIndex, phase: 'round', pendingAdvanceAt: null },
+      cursor: { questionIndex, phase: 'round', pendingAdvanceAt: null, roundEnteredAt: clock() },
     }
     return { ...snapshot, cursor: { questionIndex: questionIndex + 1, phase: 'answering', pendingAdvanceAt: null } }
   }
@@ -290,7 +290,7 @@ export function createSessionController(options: SessionControllerOptions): Sess
     if (current.mode !== scheduled.mode || current.instanceId !== scheduled.instanceId || current.sessionId !== scheduled.sessionId
       || current.schemaVersion !== 2 || scheduled.schemaVersion !== 2
       || current.timing.deadlineAt === null || current.timing.deadlineAt !== scheduled.timing.deadlineAt
-      || current.cursor.phase === 'result' || current.cursor.phase === 'timeout') return
+      || current.cursor.phase === 'result' || current.cursor.phase === 'timeout' || current.cursor.phase === 'round') return
     if (clock() < current.timing.deadlineAt) { scheduleDeadline(current); return }
     const endedAt = Math.max(clock(), current.timing.deadlineAt)
     await saveSnapshot(current, {
@@ -512,7 +512,12 @@ export function createSessionController(options: SessionControllerOptions): Sess
       const questionIndex = phase === 'answering' ? nextIndex : current.cursor.questionIndex
       return saveSnapshot(current, {
         ...current,
-        cursor: { questionIndex, phase, pendingAdvanceAt: null },
+        cursor: {
+          questionIndex,
+          phase,
+          pendingAdvanceAt: null,
+          ...(phase === 'round' ? { roundEnteredAt: clock() } : {}),
+        },
       })
     },
     async continueRound() {
@@ -520,6 +525,21 @@ export function createSessionController(options: SessionControllerOptions): Sess
       const current = state.snapshot
       const nextIndex = current.cursor.questionIndex + 1
       if (nextIndex >= current.session.questions.length) return state
+      const now = clock()
+      const enteredAt = 'roundEnteredAt' in current.cursor && typeof current.cursor.roundEnteredAt === 'number'
+        ? current.cursor.roundEnteredAt
+        : now
+      const pauseDuration = Math.max(0, now - enteredAt)
+      if (current.schemaVersion === 2) {
+        const timing = current.timing.deadlineAt !== null && pauseDuration > 0
+          ? { ...current.timing, deadlineAt: current.timing.deadlineAt + pauseDuration }
+          : current.timing
+        return saveSnapshot(current, {
+          ...current,
+          timing,
+          cursor: { questionIndex: nextIndex, phase: 'answering', pendingAdvanceAt: null },
+        })
+      }
       return saveSnapshot(current, {
         ...current,
         cursor: { questionIndex: nextIndex, phase: 'answering', pendingAdvanceAt: null },

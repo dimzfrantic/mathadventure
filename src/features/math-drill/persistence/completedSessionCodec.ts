@@ -52,15 +52,18 @@ function validateV2Timing(value: Record<string, unknown>): string | null {
   if ((value.startedAt as number) > (value.endedAt as number) || (value.endedAt as number) > (value.recordedAt as number)) return 'TIMESTAMP_ORDER_INVALID'
   const duration = value.durationMs
   if (!isValidSessionDurationMs(duration)) return 'DURATION_INVALID'
-  const expectedDeadline = duration === null ? null : (value.startedAt as number) + (duration as number)
-  if (value.deadlineAt !== expectedDeadline || (expectedDeadline !== null && !Number.isSafeInteger(expectedDeadline))) return 'DEADLINE_INVALID'
+  const initialDeadlineAt = duration === null ? null : (value.startedAt as number) + (duration as number)
   if (duration === null) {
+    if (value.deadlineAt !== null) return 'DEADLINE_INVALID'
     if (value.remainingMs !== null || value.endReason !== 'completed') return 'UNLIMITED_TIMING_INVALID'
-  } else if (value.endReason === 'completed') {
-    if ((value.endedAt as number) >= (expectedDeadline as number) || value.remainingMs !== (expectedDeadline as number) - (value.endedAt as number)) return 'REMAINING_TIME_INVALID'
-  } else if (value.endReason === 'timeout') {
-    if ((value.endedAt as number) < (expectedDeadline as number) || value.remainingMs !== 0) return 'TIMEOUT_TIMING_INVALID'
-  } else return 'END_REASON_INVALID'
+  } else {
+    if (typeof value.deadlineAt !== 'number' || !Number.isSafeInteger(value.deadlineAt) || (value.deadlineAt as number) < (initialDeadlineAt as number)) return 'DEADLINE_INVALID'
+    if (value.endReason === 'completed') {
+      if ((value.endedAt as number) >= (value.deadlineAt as number) || value.remainingMs !== (value.deadlineAt as number) - (value.endedAt as number)) return 'REMAINING_TIME_INVALID'
+    } else if (value.endReason === 'timeout') {
+      if ((value.endedAt as number) < (value.deadlineAt as number) || value.remainingMs !== 0) return 'TIMEOUT_TIMING_INVALID'
+    } else return 'END_REASON_INVALID'
+  }
   return null
 }
 

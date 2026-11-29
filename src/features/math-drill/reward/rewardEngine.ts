@@ -9,7 +9,7 @@ import type {
   SessionRewardV2Extended,
 } from './rewardTypes'
 import { calculateSessionRewardV1 } from './rewardRulesV1.ts'
-import { calculateSessionRewardV2Extended } from './rewardRulesV2Extended.ts'
+import { calculateSessionRewardV2Extended, isLevelEligibleForReward } from './rewardRulesV2Extended.ts'
 
 function extractInstanceId(record: unknown): string | undefined {
   if (record && typeof record === 'object' && 'instanceId' in record && typeof (record as { instanceId?: unknown }).instanceId === 'string') {
@@ -49,24 +49,43 @@ export function evaluateCompletedSessionRewardV1(record: unknown): SessionReward
     ? validRecord.outcomes.length
     : validRecord.plannedCount
   const totalPoints = validRecord.outcomes.reduce((sum, o) => sum + o.points, 0)
+  const recordLevels = Array.from(new Set(validRecord.outcomes.map(o => o.level)))
+  const isEligible = isLevelEligibleForReward(recordLevels)
 
   try {
     let reward: SessionRewardV1 | SessionRewardV2Extended
 
-    // V2 sessions use extended formula with timer metadata
+    // V2 sessions use extended formula with timer metadata and level eligibility
     if (validRecord.historySchemaVersion === 2) {
-      reward = calculateSessionRewardV2Extended({
-        mode: validRecord.mode === 'challenge' ? 'challenge' : 'regular',
-        plannedCount,
-        completedCount,
-        totalPoints,
-        endReason: validRecord.endReason,
-        remainingMs: validRecord.remainingMs,
-        deadlineAt: validRecord.deadlineAt,
-        startedAt: validRecord.startedAt,
-      })
+      if (!isEligible) {
+        const base = calculateSessionRewardV1({
+          plannedCount,
+          completedCount,
+          totalPoints,
+        })
+        reward = {
+          ...base,
+          sessionStars: 0,
+          collectibleStars: 0,
+          speedBonusApplied: false,
+          challengeMultiplierApplied: false,
+          finalStars: 0,
+        }
+      } else {
+        reward = calculateSessionRewardV2Extended({
+          mode: validRecord.mode === 'challenge' ? 'challenge' : 'regular',
+          plannedCount,
+          completedCount,
+          totalPoints,
+          endReason: validRecord.endReason,
+          remainingMs: validRecord.remainingMs,
+          deadlineAt: validRecord.deadlineAt,
+          startedAt: validRecord.startedAt,
+          levels: recordLevels,
+        })
+      }
     } else {
-      // V1 sessions use base formula (no timer metadata available)
+      // V1 sessions use base formula (no timer metadata available; legacy sessions preserve historical V1 behavior)
       reward = calculateSessionRewardV1({
         plannedCount,
         completedCount,

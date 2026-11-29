@@ -415,3 +415,22 @@ export async function checkParentSession(): Promise<{ valid: boolean; expiresAt?
     return { valid: false }
   }
 }
+
+/**
+ * Reset seluruh riwayat sesi latihan di backend.
+ */
+export async function resetServerHistory(): Promise<{ success: boolean; message?: string }> {
+  return fetchApi<{ success: boolean; message?: string }>('/parent/reset-history', {
+    method: 'POST',
+  })
+}
+
+/**
+ * Reset riwayat penukaran dan setel saldo bintang awal di backend.
+ */
+export async function resetServerStars(initialStars: number = 59): Promise<{ success: boolean; config?: any; balance?: any }> {
+  return fetchApi<{ success: boolean; config?: any; balance?: any }>('/parent/reset-stars', {
+    method: 'POST',
+    body: JSON.stringify({ initialStars }),
+  })
+}

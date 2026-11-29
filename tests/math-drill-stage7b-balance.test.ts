@@ -18,6 +18,7 @@ function makeSessionV2(params: {
   completedCount?: number
   plannedCount?: number
   points?: 0 | 0.5 | 1
+  level?: 1 | 2 | 3 | 4 | 5
   endReason?: 'completed' | 'timeout'
   durationMs?: number | null
 }) {
@@ -25,6 +26,7 @@ function makeSessionV2(params: {
   const plannedCount = params.plannedCount ?? 10
   const completedCount = params.completedCount ?? plannedCount
   const points = params.points ?? 1
+  const level = params.level ?? 4
   const endReason = params.endReason ?? 'completed'
   const durationMs = params.durationMs !== undefined ? params.durationMs : 300000
   const startedAt = 1000
@@ -48,7 +50,7 @@ function makeSessionV2(params: {
     remainingMs,
     recordedAt: endedAt + 100,
     outcomes: Array.from({ length: completedCount }, () => ({
-      level: 1 as const,
+      level: level as 1 | 2 | 3 | 4 | 5,
       operation: 'addition' as const,
       points,
     })),
@@ -323,8 +325,8 @@ describe('Stage 7B — computeAvailableBalance', () => {
     expect(result.isLedgerConsistent).toBe(true)
   })
 
-  // Test 13: Challenge mode has 1.5x multiplier applied + speed bonus
-  it('13. Challenge mode applies 1.5x multiplier to reward', () => {
+  // Test 13: Challenge mode without multiplier (speed bonus applies)
+  it('13. Challenge mode without multiplier (speed bonus applies)', () => {
     const regSession = makeSessionV2({
       instanceId: '11111111-1111-4111-8111-111111111111',
       mode: 'regular',
@@ -334,13 +336,13 @@ describe('Stage 7B — computeAvailableBalance', () => {
       instanceId: '22222222-2222-4222-8222-222222222222',
       mode: 'challenge',
       points: 1,
-    }) // Challenge: 3 * 1.5 = 4.5 with multiplier, but also has speed bonus
+    }) // Challenge: 3 collectible + 1 speed bonus = 4 stars (pengali tantangan 1.5x telah dihapus)
        // Speed bonus applies: 100% coverage, 100% accuracy, 33% time remaining > 20%
-       // Final: floor((3 collectible + 1 speed) * 1.5) = floor(6) = 6 stars
+       // Final: 3 collectible + 1 speed = 4 stars
 
     const result = computeAvailableBalance([regSession, chalSession], [])
-    expect(result.totalCollectibleStarsEarned).toBe(9) // 3 (regular) + 6 (challenge with speed + multiplier)
-    expect(result.availableBalance).toBe(9)
+    expect(result.totalCollectibleStarsEarned).toBe(7) // 3 (regular) + 4 (challenge with speed bonus)
+    expect(result.availableBalance).toBe(7)
   })
 
   // Test 14: History V1 and V2 records are both respected per Stage 7A support
@@ -378,7 +380,7 @@ describe('Stage 7B — computeAvailableBalance', () => {
     const s1Conflict = {
       ...s1,
       outcomes: Array.from({ length: 10 }, () => ({
-        level: 1 as const,
+        level: 4 as const,
         operation: 'addition' as const,
         points: 0 as const,
       })),

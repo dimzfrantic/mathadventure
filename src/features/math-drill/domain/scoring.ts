@@ -13,14 +13,32 @@ export function answerQuestion(state: ScoreState, session: ScorableSession, ques
   if (!Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= question.choices.length) return { ok: false, error: { code: 'INVALID_CHOICE_INDEX', message: 'Indeks pilihan jawaban tidak valid.' } }
   const prior = state.responses[questionKey]
   if (prior?.status === 'completed') return { ok: false, error: { code: 'QUESTION_ALREADY_COMPLETED', message: 'Soal sudah selesai dan tidak dapat dijawab kembali.' } }
-  if (prior && prior.attempts.length >= 2) return { ok: false, error: { code: 'NO_ATTEMPT_AVAILABLE', message: 'Tidak ada kesempatan menjawab yang tersisa.' } }
+
+  const isMultiAttemptLevel = question.level <= 3
+  const maxAttempts = isMultiAttemptLevel ? 2 : 1
+
+  if (prior && prior.attempts.length >= maxAttempts) return { ok: false, error: { code: 'NO_ATTEMPT_AVAILABLE', message: 'Tidak ada kesempatan menjawab yang tersisa.' } }
   if (prior?.attempts.includes(choiceIndex)) return { ok: false, error: { code: 'DUPLICATE_ANSWER', message: 'Pilihan yang sama sudah dikirim untuk soal ini.' } }
 
   const attempts = [...(prior?.attempts ?? []), choiceIndex]
   const correct = choiceIndex === question.correctChoiceIndex
-  const completed = correct || attempts.length === 2
-  const points: QuestionResponse['points'] = correct ? attempts.length === 1 ? 1 : 0.5 : 0
-  const response: QuestionResponse = { status: completed ? 'completed' : 'awaiting-second-attempt', attempts, points }
+
+  let completed = false
+  let points: QuestionResponse['points'] = 0
+
+  if (isMultiAttemptLevel) {
+    completed = correct || attempts.length === 2
+    points = correct ? (attempts.length === 1 ? 1 : 0.5) : 0
+  } else {
+    completed = true
+    points = correct ? 1 : 0
+  }
+
+  const response: QuestionResponse = {
+    status: completed ? 'completed' : 'awaiting-second-attempt',
+    attempts,
+    points,
+  }
   return { ok: true, state: { ...state, responses: { ...state.responses, [questionKey]: response } } }
 }
 

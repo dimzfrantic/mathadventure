@@ -719,6 +719,43 @@ async function handleParentSessionCheck(req, res) {
   }
 }
 
+async function handleResetHistory(req, res) {
+  try {
+    const result = await sessionStore.clear();
+    if (result && result.status === 'storage-error') {
+      return sendJson(res, 500, { error: 'Failed to clear session store' });
+    }
+    return sendJson(res, 200, { success: true, message: 'All session history cleared' });
+  } catch (err) {
+    console.error('Failed to reset history:', err);
+    return sendJson(res, 500, { error: 'Failed to reset history' });
+  }
+}
+
+async function handleResetStars(req, res) {
+  try {
+    const body = await readJsonBody(req, res);
+    if (body === null) return;
+    const initialStars = body && typeof body.initialStars === 'number' ? body.initialStars : 0;
+    if (!Number.isInteger(initialStars) || initialStars < 0) {
+      return sendJson(res, 400, { error: 'initialStars must be a non-negative integer' });
+    }
+    const result = await rewardLedger.resetStars({ initialStars });
+    if (result.status !== 'success') {
+      return sendJson(res, 500, { error: result.reason ?? 'Failed to reset stars' });
+    }
+    const st = await rewardLedger.getState();
+    return sendJson(res, 200, {
+      success: true,
+      config: result.config,
+      balance: st.balance,
+    });
+  } catch (err) {
+    console.error('Failed to reset stars:', err);
+    return sendJson(res, 500, { error: 'Failed to reset stars' });
+  }
+}
+
 
 // ---------------------------------------------------------------------------
 // Stage 7B-A2 - Authoritative reward endpoints
@@ -980,6 +1017,20 @@ async function handleRequest(req, res) {
     }
     if (pathname === '/api/parent/session' && req.method === 'GET') {
       return await handleParentSessionCheck(req, res);
+    }
+    if (pathname === '/api/parent/reset-history' && req.method === 'POST') {
+      if (!isParentAuthenticated(req) && !isAuthenticated(req)) {
+        sendJson(res, 401, { error: 'Parent authorization required' });
+        return;
+      }
+      return await handleResetHistory(req, res);
+    }
+    if (pathname === '/api/parent/reset-stars' && req.method === 'POST') {
+      if (!isParentAuthenticated(req) && !isAuthenticated(req)) {
+        sendJson(res, 401, { error: 'Parent authorization required' });
+        return;
+      }
+      return await handleResetStars(req, res);
     }
 
     // Route: /api/sessions

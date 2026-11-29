@@ -2,8 +2,7 @@ import type { SessionRewardInputV1, SessionRewardV1 } from './rewardTypes'
 import { calculateSessionRewardV1 } from './rewardRulesV1.ts'
 
 /**
- * Extended reward calculation for Phase 2 — adds conditional speed bonus for Challenge
- * and applies Challenge mode multiplier (1.5x).
+ * Extended reward calculation for Phase 2 — adds conditional speed bonus for Challenge.
  *
  * Rules:
  * - Speed bonus: Challenge ONLY, requires all conditions:
@@ -11,9 +10,7 @@ import { calculateSessionRewardV1 } from './rewardRulesV1.ts'
  *   • accuracy >= 80%
  *   • remaining time >= 20% of allocated time
  *   • Metadata (remainingMs, deadlineAt, startedAt) valid
- * - Challenge multiplier: 1.5x applied to (baseStars + speedBonus)
- * - Regular: No speed bonus, no multiplier (uses base reward)
- * - Fractional stars: floor() applied
+ * - Regular: No speed bonus (uses base reward)
  */
 
 export interface SessionRewardInputV2Extended extends SessionRewardInputV1 {
@@ -22,6 +19,14 @@ export interface SessionRewardInputV2Extended extends SessionRewardInputV1 {
   readonly remainingMs?: number | null
   readonly deadlineAt?: number | null
   readonly startedAt?: number | null
+  readonly levels?: number | readonly number[]
+}
+
+export function isLevelEligibleForReward(levels: number | readonly number[] | undefined): boolean {
+  if (levels === undefined) return false
+  if (typeof levels === 'number') return levels === 4 || levels === 5
+  if (!Array.isArray(levels) || levels.length === 0) return false
+  return levels.every(lvl => lvl === 4 || lvl === 5)
 }
 
 export interface SessionRewardV2Extended extends SessionRewardV1 {
@@ -38,6 +43,22 @@ export interface SessionRewardV2Extended extends SessionRewardV1 {
 export function calculateSessionRewardV2Extended(
   input: SessionRewardInputV2Extended
 ): SessionRewardV2Extended {
+  if (input.levels !== undefined && !isLevelEligibleForReward(input.levels)) {
+    const baseReward = calculateSessionRewardV1({
+      plannedCount: input.plannedCount,
+      completedCount: input.completedCount,
+      totalPoints: input.totalPoints,
+    })
+    return {
+      ...baseReward,
+      collectibleStars: 0,
+      sessionStars: 0,
+      speedBonusApplied: false,
+      challengeMultiplierApplied: false,
+      finalStars: 0,
+    }
+  }
+
   // Step 1: Calculate base reward (Rules A-E)
   const baseReward = calculateSessionRewardV1({
     plannedCount: input.plannedCount,
@@ -88,16 +109,10 @@ export function calculateSessionRewardV2Extended(
     }
   }
 
-  // Step 3: Apply Challenge multiplier
-  // For regular: finalStars = collectibleStars (no multiplier)
-  // For challenge: finalStars = floor((collectibleStars + speedBonus) * 1.5)
-  let finalStars = baseReward.collectibleStars + speedBonusStars
-  let challengeMultiplierApplied = false
-
-  if (input.mode === 'challenge') {
-    finalStars = Math.floor(finalStars * 1.5)
-    challengeMultiplierApplied = true
-  }
+  // Step 3: Final stars calculation
+  // Challenge multiplier removed: finalStars = collectibleStars + speedBonusStars
+  const finalStars = baseReward.collectibleStars + speedBonusStars
+  const challengeMultiplierApplied = false
 
   return {
     ...baseReward,

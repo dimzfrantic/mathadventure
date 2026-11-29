@@ -17,6 +17,7 @@ export interface SavedSessionCursor {
   readonly questionIndex: number
   readonly phase: SavedSessionPhase
   readonly pendingAdvanceAt: number | null
+  readonly roundEnteredAt?: number | null
 }
 
 interface SavedSessionBaseV1 {

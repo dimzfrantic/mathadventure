@@ -355,6 +355,7 @@ export default function MathDrillApp({ onExit, persistenceFactory }: { onExit: (
             totalPoints={metrics.firstTryCorrect + 0.5 * metrics.secondTryCorrect}
             isTimeout={phase === 'timeout'}
             snapshot={snapshot}
+            levels={session.level}
           />
           <div className="drill-score"><span>Skor latihan</span><strong data-testid="weighted-score">{Math.round(metrics.weightedScore)}%</strong></div>
           <dl className="drill-metrics">

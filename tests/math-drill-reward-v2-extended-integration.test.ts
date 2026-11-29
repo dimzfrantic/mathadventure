@@ -45,7 +45,7 @@ describe('Session Reward V2 Extended — Integration Tests', () => {
 
       // All retries should produce identical results
       results.forEach((result) => {
-        expect(result.finalStars).toBe(6) // (3+1)*1.5 = 6
+        expect(result.finalStars).toBe(4) // (3+1) = 4 (no multiplier)
         expect(result.speedBonusApplied).toBe(true)
       })
     })
@@ -90,9 +90,9 @@ describe('Session Reward V2 Extended — Integration Tests', () => {
 
       // 80% accuracy qualifies for speed bonus (>= 80% threshold)
       expect(result.speedBonusApplied).toBe(true)
-      // But base is Rule D (not E): (2+1)*1.5 = 4.5 → 4
+      // Base is Rule D: 2 + 1 = 3 (no multiplier)
       expect(result.collectibleStars).toBe(2) // Rule D (coverage 100%, accuracy 80%)
-      expect(result.finalStars).toBe(4)
+      expect(result.finalStars).toBe(3)
     })
 
     it('Challenge with 79.99% accuracy (just below threshold)', () => {
@@ -125,7 +125,7 @@ describe('Session Reward V2 Extended — Integration Tests', () => {
 
       // 20% meets >= threshold
       expect(result.speedBonusApplied).toBe(true)
-      expect(result.finalStars).toBe(6)
+      expect(result.finalStars).toBe(4)
     })
 
     it('Challenge with 19.99% time remaining (below threshold)', () => {
@@ -158,8 +158,8 @@ describe('Session Reward V2 Extended — Integration Tests', () => {
 
       // 70% coverage meets threshold
       expect(result.speedBonusApplied).toBe(true)
-      // (2+1)*1.5 = 4
-      expect(result.finalStars).toBe(4)
+      // 2 + 1 = 3 (no multiplier)
+      expect(result.finalStars).toBe(3)
     })
 
     it('Challenge with 69.99% coverage (below threshold)', () => {
@@ -263,14 +263,11 @@ describe('Session Reward V2 Extended — Integration Tests', () => {
         startedAt: 1000,
       })
 
-      // Should be: (baseStars + speedBonus) * 1.5, NOT baseStars * 1.5 * speedBonus
+      // Without multiplier: baseStars + speedBonus
       const baseReward = 3
       const speedBonus = 1
-      const expected = Math.floor((baseReward + speedBonus) * 1.5) // 6
+      const expected = baseReward + speedBonus // 4
       expect(result.finalStars).toBe(expected)
-
-      // Verify it's NOT (3*1.5) + 1 = 5.5 → 5 (incorrect stacking)
-      expect(result.finalStars).not.toBe(5)
     })
 
     it('Regular multiplier never applied', () => {
@@ -291,7 +288,7 @@ describe('Session Reward V2 Extended — Integration Tests', () => {
   })
 
   describe('Backward Compatibility — V1 Legacy Sessions', () => {
-    it('V1 Challenge session uses multiplier without error', () => {
+    it('V1 Challenge session without multiplier', () => {
       // V1 has no endReason, remainingMs, deadlineAt, startedAt
       const result = calculateSessionRewardV2Extended({
         mode: 'challenge',
@@ -301,8 +298,8 @@ describe('Session Reward V2 Extended — Integration Tests', () => {
       })
 
       expect(result.speedBonusApplied).toBe(false) // No metadata
-      expect(result.challengeMultiplierApplied).toBe(true)
-      expect(result.finalStars).toBe(4) // (3*1.5) = 4.5 → 4
+      expect(result.challengeMultiplierApplied).toBe(false)
+      expect(result.finalStars).toBe(3) // Rule E (3), no multiplier
     })
 
     it('V1 Regular session unchanged', () => {
@@ -329,8 +326,8 @@ describe('Session Reward V2 Extended — Integration Tests', () => {
       expect(result.collectibleStars).toBe(0) // Rule B: 60% coverage < 70% → no reward
       expect(result.sessionStars).toBe(1) // Effort credit for completing 6/10
       expect(result.speedBonusApplied).toBe(false) // No timer metadata
-      expect(result.challengeMultiplierApplied).toBe(true) // Challenge mode
-      expect(result.finalStars).toBe(0) // floor(0 * 1.5) = 0; no multiplier applied to zero
+      expect(result.challengeMultiplierApplied).toBe(false)
+      expect(result.finalStars).toBe(0)
     })
   })
 })

@@ -175,4 +175,16 @@ export class SessionStore {
       return { status: 'ok', sessions: outcome.sessions }
     })
   }
+
+  /**
+   * Clears all session records atomically under the lock.
+   */
+  async clear() {
+    return this.withLock(() => {
+      const document = this.read()
+      const next = { ...document, sessions: [] }
+      if (!this.write(next)) return { status: 'storage-error' }
+      return { status: 'success' }
+    })
+  }
 }

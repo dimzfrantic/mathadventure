@@ -710,7 +710,7 @@ describe('session state controller', () => {
     const round = await controller.advanceManual()
     expect(round.status).toBe('ready')
     if (round.status !== 'ready') return
-    expect(round.snapshot.cursor).toEqual({ questionIndex: 1, phase: 'round', pendingAdvanceAt: null })
+    expect(round.snapshot.cursor).toMatchObject({ questionIndex: 1, phase: 'round', pendingAdvanceAt: null })
 
     const nextRound = await controller.continueRound()
     expect(nextRound.status).toBe('ready')

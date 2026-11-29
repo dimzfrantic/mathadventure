@@ -18,9 +18,15 @@ function fixture(challenge = false, points: 0 | 0.5 | 1 = 1, count = 1, level5 =
   const session = g.session
   let score = createScoreState(session)
   for (const [n, q] of session.questions.entries()) {
-    const p = challenge && n < session.questions.length - 1 ? (n % 2 ? 1 : 0.5) : points
+    const isMulti = q.level <= 3
+    const p = challenge
+      ? (n === session.questions.length - 1 ? (isMulti ? points : (points === 0.5 ? 0 : points)) : (isMulti ? (n % 2 ? 1 : 0.5) : (n % 2 ? 1 : 0)))
+      : (isMulti ? points : (points === 0.5 ? 0 : points))
     const wrong = q.choices.map((_, i) => i).filter(i => i !== q.correctChoiceIndex)
-    for (const choice of p === 1 ? [q.correctChoiceIndex] : [wrong[0], p === 0 ? wrong[1] : q.correctChoiceIndex]) {
+    const choices = p === 1
+      ? [q.correctChoiceIndex]
+      : (isMulti ? (p === 0 ? [wrong[0], wrong[1]] : [wrong[0], q.correctChoiceIndex]) : [wrong[0]])
+    for (const choice of choices) {
       const a = answerQuestion(score, session, q.key, choice)
       if (!a.ok) throw Error('fixture answer')
       score = a.state
@@ -54,7 +60,7 @@ function storage(base = fixture()) {
 }
 afterEach(() => vi.useRealTimers())
 describe('Stage 5B.2D opt-in atomic controller', () => {
-  it.each([0, 0.5, 1] as const)('preserves Regular %s-point final outcomes and uses the proper final path', async points => {
+  it.each([0, 1] as const)('preserves Regular %s-point final outcomes and uses the proper final path', async points => {
     vi.useFakeTimers(); vi.setSystemTime(1000)
     const db = storage(fixture(false, points, 1, true))
     const c = createSessionController({ store: db.store, completionMode: 'atomic' } as SessionControllerOptions)
@@ -63,6 +69,20 @@ describe('Stage 5B.2D opt-in atomic controller', () => {
     else await vi.advanceTimersByTimeAsync(700)
     const args = db.commitResult.mock.calls[0] as unknown as [SavedSessionV1, unknown, { outcomes: { points: number; level5Sublevel: string }[]; provenance: string }]
     expect(args[2]).toMatchObject({ provenance: 'new-atomic', outcomes: [{ points, level5Sublevel: 'menengah' }] })
+    expect(db.commitResult).toHaveBeenCalledTimes(1)
+    expect(db.save).not.toHaveBeenCalled()
+    expect(c.getState()).toMatchObject({ status: 'ready', snapshot: { score: db.record.score } })
+    c.dispose()
+  })
+
+  it('preserves Regular 0.5-point final outcomes and uses the proper final path', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(1000)
+    const db = storage(fixture(false, 0.5, 1, false))
+    const c = createSessionController({ store: db.store, completionMode: 'atomic' } as SessionControllerOptions)
+    await c.load('regular')
+    await vi.advanceTimersByTimeAsync(700)
+    const args = db.commitResult.mock.calls[0] as unknown as [SavedSessionV1, unknown, { outcomes: { points: number }[]; provenance: string }]
+    expect(args[2]).toMatchObject({ provenance: 'new-atomic', outcomes: [{ points: 0.5 }] })
     expect(db.commitResult).toHaveBeenCalledTimes(1)
     expect(db.save).not.toHaveBeenCalled()
     expect(c.getState()).toMatchObject({ status: 'ready', snapshot: { score: db.record.score } })

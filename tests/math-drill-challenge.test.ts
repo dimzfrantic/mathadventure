@@ -172,7 +172,7 @@ describe('Tantangan Campuran domain', () => {
     let state = createScoreState(session)
     const initial = getChallengeSummary(state, session)
     expect(initial.overall).toMatchObject({ planned: 10, attempted: 0, unanswered: 10, firstTryAccuracy: { numerator: 0, denominator: 0, value: null }, weightedScore: { numerator: 0, denominator: 10, value: 0 } })
-    const [first, second, third, fourth] = session.questions
+    const [second, first, third, fourth] = session.questions
     for (const [question, choice] of [
       [first, first.correctChoiceIndex],
       [second, (second.correctChoiceIndex + 1) % 4],

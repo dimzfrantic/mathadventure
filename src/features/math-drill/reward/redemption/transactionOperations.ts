@@ -109,6 +109,7 @@ export function submitRedemptionRequest(params: {
     params.completedSessions,
     params.existingTransactions,
     existingCorrections,
+    params.config.initialStars ?? 0,
   )
   if (!balanceResult.isLedgerConsistent) {
     return { status: 'error', reason: 'ledger-inconsistent' }
@@ -157,6 +158,7 @@ export function submitRedemptionRequest(params: {
     params.completedSessions,
     updatedTransactions,
     existingCorrections,
+    params.config.initialStars ?? 0,
   )
 
   return {
@@ -180,12 +182,14 @@ export function confirmRedemptionTransaction(params: {
   readonly completedSessions: readonly unknown[]
   readonly existingTransactions: readonly unknown[]
   readonly existingCorrections?: readonly unknown[]
+  readonly initialStars?: number
 }): ConfirmRedemptionResult {
   const existingCorrections = params.existingCorrections ?? []
   const balanceResult = computeAvailableBalance(
     params.completedSessions,
     params.existingTransactions,
     existingCorrections,
+    params.initialStars ?? 0,
   )
   if (!balanceResult.isLedgerConsistent) {
     return { status: 'error', reason: 'ledger-inconsistent' }

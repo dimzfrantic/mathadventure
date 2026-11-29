@@ -62,11 +62,11 @@ describe('SessionRewardStars Component', () => {
         mode="challenge"
         plannedCount={10}
         completedCount={10}
-        totalPoints={7} // base 2 stars -> * 1.5 = 3 stars
+        totalPoints={7} // base 2 stars
       />
     )
-    expect(screen.getByText('🚀 Mode Tantangan (1.5x)')).toBeInTheDocument()
-    expect(screen.getByText('+3 Bintang Diperoleh!')).toBeInTheDocument()
+    expect(screen.queryByText(/Mode Tantangan/)).toBeNull()
+    expect(screen.getByText('+2 Bintang Diperoleh!')).toBeInTheDocument()
   })
 
   it('displays speed bonus badge when completed fast on timed session', () => {
@@ -96,11 +96,11 @@ describe('SessionRewardStars Component', () => {
         mode="challenge"
         plannedCount={10}
         completedCount={10}
-        totalPoints={8} // base 2 stars + 1 speed bonus = 3 stars * 1.5 = floor(4.5) = 4
+        totalPoints={8} // base 2 stars + 1 speed bonus = 3 stars
         snapshot={timedSnapshot}
       />
     )
     expect(screen.getByText('⚡ Bonus Kecepatan (+1 ⭐)')).toBeInTheDocument()
-    expect(screen.getByText('+4 Bintang Diperoleh!')).toBeInTheDocument()
+    expect(screen.getByText('+3 Bintang Diperoleh!')).toBeInTheDocument()
   })
 })

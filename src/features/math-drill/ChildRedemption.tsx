@@ -55,6 +55,22 @@ export function ChildRedemption() {
     : amount > summary.maxStarsPerRedemption ? `Pilih paling banyak ${summary.maxStarsPerRedemption} bintang.`
       : 'Bintang yang bisa ditukar belum cukup.'
 
+  const maxRedeemable = summary ? Math.min(summary.availableStars, summary.maxStarsPerRedemption) : 0
+  const sliderPercentage = summary && maxRedeemable > 0 && Number.isSafeInteger(amount) && amount > 0
+    ? Math.min(100, Math.max(0, Math.round((amount / maxRedeemable) * 100)))
+    : 0
+
+  function handleSliderChange(percent: number) {
+    if (!summary || maxRedeemable <= 0) return
+    if (percent === 0) {
+      setStars('0')
+      return
+    }
+    const computed = Math.round((percent / 100) * maxRedeemable)
+    const clamped = Math.max(summary.minStarsPerRedemption, Math.min(maxRedeemable, computed))
+    setStars(String(clamped))
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current || !summary || invalid || loading) return
@@ -113,6 +129,23 @@ export function ChildRedemption() {
         <label>Jumlah bintang
           <input type="number" inputMode="numeric" min={summary.minStarsPerRedemption} max={Math.min(summary.availableStars, summary.maxStarsPerRedemption)} step="1" value={stars} disabled={busy || uncertain} onChange={event => setStars(event.target.value)} />
         </label>
+        <div className="child-reward-slider-group">
+          <div className="child-reward-slider-label">
+            <span>Persentase penukaran</span>
+            <strong>{sliderPercentage}%</strong>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={sliderPercentage}
+            disabled={busy || uncertain || maxRedeemable === 0 || summary.availableStars < summary.minStarsPerRedemption}
+            onChange={event => handleSliderChange(Number(event.target.value))}
+            aria-label="Persentase tukar bintang"
+            className="child-reward-slider"
+          />
+        </div>
         <p data-testid="child-preview">Perkiraan hadiah: {Number.isSafeInteger(amount) && amount > 0 && !invalid ? rupiah(amount * summary.rupiahPerStar) : '—'}</p>
         {validationMessage && <p role="alert" className="drill-error">{validationMessage}</p>}
         <button type="submit" className="drill-primary" disabled={busy || loading || !!invalid || summary.availableStars === 0}>Ajukan ke Orang Tua</button>

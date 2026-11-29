@@ -53,6 +53,12 @@ export interface RewardConfig {
    * enforced at redemption time, not here.
    */
   readonly maxStarsPerRedemption: number
+  /**
+   * Initial starting stars balance granted to the child (e.g. earned prior to
+   * app usage or given as baseline reward).
+   * Non-negative integer, defaults to 0.
+   */
+  readonly initialStars?: number
 }
 
 /** The default "out of the box" reward configuration (Rp500 per star). */
@@ -63,6 +69,7 @@ export const DEFAULT_REWARD_CONFIG: RewardConfig = {
   rupiahPerStar: 500,
   minStarsPerRedemption: 1,
   maxStarsPerRedemption: 100,
+  initialStars: 0,
 } as const
 
 // ---------------------------------------------------------------------------

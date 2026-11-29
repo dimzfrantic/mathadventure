@@ -27,10 +27,14 @@ function regularResult() {
 function completedSnapshot(session: DrillSession | ChallengeSession, outcomes: readonly (0 | 0.5 | 1)[], id = instanceId) {
   let score: ScoreState = createScoreState(session)
   session.questions.forEach((question, index) => {
+    const isMulti = question.level <= 3
     const wrong = question.choices.findIndex((_choice, choiceIndex) => choiceIndex !== question.correctChoiceIndex)
     const anotherWrong = question.choices.findIndex((_choice, choiceIndex) => choiceIndex !== question.correctChoiceIndex && choiceIndex !== wrong)
-    const choices = outcomes[index] === 1 ? [question.correctChoiceIndex]
-      : outcomes[index] === 0.5 ? [wrong, question.correctChoiceIndex] : [wrong, anotherWrong]
+    const choices = outcomes[index] === 1
+      ? [question.correctChoiceIndex]
+      : isMulti
+        ? (outcomes[index] === 0.5 ? [wrong, question.correctChoiceIndex] : [wrong, anotherWrong])
+        : [wrong]
     for (const choice of choices) {
       const answer = answerQuestion(score, session, question.key, choice)
       if (!answer.ok) throw new Error(answer.error.code)
@@ -76,7 +80,7 @@ describe('completed-session pure contract', () => {
   it('projects Challenge outcomes by played level, sublevel and operation without confusing mixed with an operation', () => {
     const generated = generateChallengeSession({ selectedLevels: [1, 5], selectedLevel5Sublevels: ['dasar'], mode: 'mixed', count: 10, seed: 97 })
     if (!generated.ok) throw new Error(generated.error.code)
-    const points = [1, 0.5, 0, 1, 0.5, 0, 1, 1, 1, 1] as const
+    const points = [1, 0, 0.5, 0, 0.5, 1, 1, 1, 1, 1] as const
     const snapshot = completedSnapshot(generated.session, points)
     const projected = projectValid(snapshot)
     expect(projected.mode).toBe('challenge')
@@ -93,7 +97,7 @@ describe('completed-session pure contract', () => {
   it('keeps Regular Level 5 sublevel but does not invent one when absent', () => {
     const generated = generateSession({ level: 5, level5Sublevel: 'dasar', mode: 'addition', count: 2, seed: 20 })
     if (!generated.ok) throw new Error(generated.error.code)
-    const withSublevel = projectValid(completedSnapshot(generated.session, [1, 0.5]))
+    const withSublevel = projectValid(completedSnapshot(generated.session, [1, 0]))
     expect(withSublevel.outcomes.map(item => item.level5Sublevel)).toEqual(['dasar', 'dasar'])
     const legacy = { ...generated.session, level5Sublevel: undefined }
     const withoutSublevel = projectValid(completedSnapshot(legacy, [1, 0]))

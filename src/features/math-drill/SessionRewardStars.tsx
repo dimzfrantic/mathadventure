@@ -1,4 +1,5 @@
 import { calculateSessionRewardV1, calculateSessionRewardV2Extended } from './reward'
+import { isLevelEligibleForReward } from './reward/rewardRulesV2Extended'
 
 type SessionTimingLike = {
   readonly durationMs?: number | null
@@ -20,6 +21,7 @@ type Props = {
   readonly totalPoints: number
   readonly isTimeout?: boolean
   readonly snapshot?: SnapshotLike | null
+  readonly levels?: number | readonly number[]
 }
 
 export function SessionRewardStars({
@@ -29,8 +31,25 @@ export function SessionRewardStars({
   totalPoints,
   isTimeout = false,
   snapshot,
+  levels,
 }: Props) {
   if (plannedCount <= 0) return null
+  if (levels !== undefined && !isLevelEligibleForReward(levels)) {
+    return (
+      <div className="drill-reward-box drill-reward-zero session-reward-ineligible" data-testid="drill-reward-stars">
+        <div className="drill-reward-box__header">
+          <span className="drill-reward-box__icon" aria-hidden="true">⭐</span>
+          <span className="drill-reward-box__title">Reward Bintang</span>
+        </div>
+        <div className="drill-reward-box__body">
+          <span className="drill-reward-box__stars">0 Bintang</span>
+        </div>
+        <p className="drill-reward-box__hint">
+          Bintang reward hanya dapat diperoleh di Level 4 dan Level 5.
+        </p>
+      </div>
+    )
+  }
 
   const timing = snapshot?.schemaVersion === 2 ? snapshot.timing : null
   const remainingMs = timing
@@ -60,7 +79,6 @@ export function SessionRewardStars({
 
   const earnedStars = ('finalStars' in reward ? Number(reward.finalStars) : reward.collectibleStars) as number
   const hasSpeedBonus = 'speedBonusApplied' in reward && Boolean(reward.speedBonusApplied)
-  const hasMultiplier = 'challengeMultiplierApplied' in reward && Boolean(reward.challengeMultiplierApplied)
 
   return (
     <div className={`drill-reward-box ${earnedStars === 0 ? 'drill-reward-zero' : ''}`} data-testid="drill-reward-stars">
@@ -90,10 +108,9 @@ export function SessionRewardStars({
           </>
         )}
       </div>
-      {(hasSpeedBonus || hasMultiplier) && (
+      {hasSpeedBonus && (
         <div className="drill-reward-badges">
-          {hasSpeedBonus && <span className="drill-reward-badge">⚡ Bonus Kecepatan (+1 ⭐)</span>}
-          {hasMultiplier && <span className="drill-reward-badge">🚀 Mode Tantangan (1.5x)</span>}
+          <span className="drill-reward-badge">⚡ Bonus Kecepatan (+1 ⭐)</span>
         </div>
       )}
     </div>

@@ -24,7 +24,7 @@ function makeSessionV2(instanceId: string, points: 0 | 0.5 | 1 = 1) {
     remainingMs: 299000,
     recordedAt: 2100,
     outcomes: Array.from({ length: 10 }, () => ({
-      level: 1 as const,
+      level: 4 as const,
       operation: 'addition' as const,
       points,
     })),
